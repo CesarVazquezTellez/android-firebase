@@ -50,6 +50,7 @@ import com.franlop.android_firebase.ui.theme.Purple40
 import com.franlop.android_firebase.utils.AnalyticsManager
 import com.franlop.android_firebase.utils.AuthManager
 import com.franlop.android_firebase.utils.AuthRes
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import kotlinx.coroutines.launch
 
 @Composable
@@ -155,12 +156,50 @@ fun LoginScreen(analytics: AnalyticsManager, auth: AuthManager, navigation: NavC
         Spacer(modifier = Modifier.height(15.dp))
         SocialMediaButton(
             onClick = {
-
+                scope.launch {
+                    googleSignIn(auth, analytics, context, navigation)
+                }
             },
             text = "Continuar con Google",
             icon = R.drawable.ic_google,
             color = Color(0xFFF1F1F1)
         )
+        Spacer(modifier = Modifier.height(25.dp))
+        ClickableText(
+            text = AnnotatedString("Forzar cierre Crashlytics"),
+            onClick = {
+                // Cierra la app a propósito para que el error aparezca en el panel de Crashlytics
+                val crashlytics = FirebaseCrashlytics.getInstance()
+                crashlytics.setCustomKey("pruebaClave", "valor de la prueba clave")
+                crashlytics.log("Mensaje personalizado desde un log")
+
+                throw RuntimeException("Error forzado desde LoginScreen")
+            },
+            style = TextStyle(
+                fontSize = 14.sp,
+                fontFamily = FontFamily.Default,
+                textDecoration = TextDecoration.Underline,
+                color = Purple40
+            )
+        )
+    }
+}
+
+private suspend fun googleSignIn(auth: AuthManager, analytics: AnalyticsManager, context: Context, navigation: NavController) {
+    when(val result = auth.signInWithGoogle(context)) {
+        is AuthRes.Success -> {
+            analytics.logButtonClicked("Click: Continuar con Google")
+            Toast.makeText(context, "Bienvenidx", Toast.LENGTH_SHORT).show()
+            navigation.navigate(Routes.Home.route) {
+                popUpTo(Routes.Login.route) {
+                    inclusive = true
+                }
+            }
+        }
+        is AuthRes.Error -> {
+            analytics.logError("Error SignIn Google: ${result.errorMessage}")
+            Toast.makeText(context, "Error: ${result.errorMessage}", Toast.LENGTH_SHORT).show()
+        }
     }
 }
 
