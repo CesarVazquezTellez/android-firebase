@@ -1,6 +1,7 @@
 package com.franlop.android_firebase.utils
 
 import android.content.Context
+import android.util.Log
 import com.franlop.android_firebase.model.Contact
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -45,7 +46,10 @@ class RealtimeManager(context: Context) {
                 }
 
                 override fun onCancelled(error: DatabaseError) {
-                    close(error.toException())
+                    // Pasa al cerrar sesión: las reglas ya no dejan leer. Se cierra sin lanzar la excepción
+                    // para que la app no truene.
+                    Log.e("RealtimeManager", "Error al leer los contactos", error.toException())
+                    close()
                 }
             })
             awaitClose { databaseReference.removeEventListener(listener) }
